@@ -1,0 +1,2308 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Без сладкого">
+  <title>Без сладкого</title>
+  <style>
+    :root {
+      --bg-oled: #000000;
+      --surface-1: #111312;
+      --surface-2: #181B19;
+      --surface-3: #222624;
+      --sage: #4C9A59;
+      --sage-bright: #6FD17F;
+      --sage-soft: rgba(76, 154, 89, 0.14);
+      --sage-border: rgba(76, 154, 89, 0.36);
+      --terracotta: #E06C6C;
+      --terracotta-soft: rgba(224, 108, 108, 0.14);
+      --terracotta-border: rgba(224, 108, 108, 0.42);
+      --amber: #D9A05B;
+      --text-primary: #F2F4F3;
+      --text-secondary: #8A918D;
+      --text-muted: #525855;
+      --border-subtle: rgba(255, 255, 255, 0.06);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Roboto', 'Segoe UI', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      background-color: var(--bg-oled);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      overflow-x: hidden;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Ambient Radial Sage Glow */
+    .oled-glow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background: radial-gradient(circle at 50% 34%, rgba(76, 154, 89, 0.16) 0%, rgba(20, 46, 25, 0.05) 44%, #000000 72%);
+      transition: opacity 0.35s ease;
+    }
+
+    .oled-glow.muted {
+      opacity: 0.28;
+    }
+
+    /* App Container */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 460px;
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: 0 auto;
+      padding: calc(14px + env(safe-area-inset-top)) 20px calc(108px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Minimal Top Header */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 44px;
+      margin-bottom: 6px;
+      flex-shrink: 0;
+    }
+
+    .brand-label {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      letter-spacing: -0.01em;
+    }
+
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--sage);
+      box-shadow: 0 0 10px rgba(76, 154, 89, 0.7);
+    }
+
+    .menu-btn {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease, transform 0.14s ease;
+    }
+
+    .menu-btn:active {
+      background: var(--surface-2);
+      color: var(--text-primary);
+      transform: scale(0.93);
+    }
+
+    .backup-dot {
+      position: absolute;
+      top: 10px;
+      right: 11px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--amber);
+      box-shadow: 0 0 0 2px var(--bg-oled);
+      display: none;
+    }
+
+    .backup-dot.visible {
+      display: block;
+    }
+
+    /* Tab Views */
+    .view-section {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+    }
+
+    .view-section.active {
+      display: flex;
+      animation: viewFade 0.22s ease;
+    }
+
+    @keyframes viewFade {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* =========================================
+       TAB 1: ТРЕКЕР (AIRY ONE-HAND ERGONOMICS)
+       ========================================= */
+    .tracker-layout {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .hero-zone {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px 0 8px;
+    }
+
+    .since-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--surface-1);
+      border: 1px solid var(--border-subtle);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-bottom: 18px;
+      letter-spacing: 0.01em;
+    }
+
+    .hero-streak-num {
+      font-size: clamp(82px, 23vw, 108px);
+      font-weight: 600;
+      line-height: 0.94;
+      letter-spacing: -0.045em;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      display: inline-block;
+      transition: color 0.3s ease;
+    }
+
+    .hero-streak-num.streak-bump {
+      animation: streakPop 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes streakPop {
+      0% { transform: translateY(0) scale(1); color: var(--text-primary); }
+      35% { transform: translateY(-8px) scale(1.08); color: var(--sage-bright); }
+      100% { transform: translateY(0) scale(1); color: var(--text-primary); }
+    }
+
+    .hero-streak-word {
+      margin-top: 12px;
+      font-size: 18px;
+      font-weight: 400;
+      color: var(--text-secondary);
+      letter-spacing: -0.01em;
+    }
+
+    /* Thumb-Zone Controls with Generous Breathing Room */
+    .bottom-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Current Week Strip (Mon - Sun) */
+    .week-strip-card {
+      background: var(--surface-1);
+      border: 1px solid var(--border-subtle);
+      border-radius: 24px;
+      padding: 15px 14px;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+    }
+
+    .week-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .week-lbl {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+    }
+
+    .week-lbl.today {
+      color: var(--text-primary);
+    }
+
+    .week-circle {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--surface-2);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid transparent;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.25s ease;
+    }
+
+    .week-circle.clean {
+      background: var(--sage);
+      color: #051107;
+      font-weight: 600;
+    }
+
+    .week-circle.clean.dot-pop {
+      animation: dotBounce 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes dotBounce {
+      0% { transform: scale(0.7); }
+      55% { transform: scale(1.2); }
+      100% { transform: scale(1); }
+    }
+
+    .week-circle.relapse {
+      background: var(--terracotta-soft);
+      border-color: var(--terracotta-border);
+      color: var(--terracotta);
+    }
+
+    .week-circle.today-ring {
+      border-color: rgba(242, 244, 243, 0.45);
+    }
+
+    .week-circle.future {
+      opacity: 0.32;
+    }
+
+    /* Next Milestone Card */
+    .milestone-card {
+      background: var(--surface-1);
+      border: 1px solid var(--border-subtle);
+      border-radius: 24px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      cursor: pointer;
+      transition: border-color 0.2s ease, transform 0.14s ease;
+    }
+
+    .milestone-card:active {
+      transform: scale(0.99);
+      border-color: var(--sage-border);
+    }
+
+    .milestone-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .milestone-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .milestone-rem {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .progress-track {
+      position: relative;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--surface-3);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      position: relative;
+      height: 100%;
+      border-radius: 999px;
+      background: var(--sage);
+      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+    }
+
+    .progress-fill.shimmer::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.55) 50%, transparent 100%);
+      animation: barShimmer 0.75s ease-out forwards;
+    }
+
+    @keyframes barShimmer {
+      from { transform: translateX(-100%); }
+      to { transform: translateX(100%); }
+    }
+
+    /* Tactile Check-In Sphere CTA with Airy Spacing */
+    .sphere-wrapper {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 12px 0 8px;
+    }
+
+    .checkin-sphere {
+      position: relative;
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(111, 209, 127, 0.48);
+      background: radial-gradient(circle at 35% 30%, #5DB06B 0%, var(--sage) 76%);
+      color: #061408;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(76, 154, 89, 0.34);
+      transition:
+        background 0.38s ease,
+        border-color 0.38s ease,
+        box-shadow 0.38s ease,
+        transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .checkin-sphere:not(.completed) {
+      animation: idlePulse 3.2s infinite ease-in-out;
+    }
+
+    @keyframes idlePulse {
+      0%, 100% {
+        box-shadow: 0 10px 26px rgba(76, 154, 89, 0.32), 0 0 0 0 rgba(76, 154, 89, 0.32);
+      }
+      50% {
+        box-shadow: 0 12px 32px rgba(76, 154, 89, 0.46), 0 0 0 9px rgba(76, 154, 89, 0);
+      }
+    }
+
+    .checkin-sphere:active {
+      transform: scale(0.89);
+    }
+
+    .checkin-sphere.sphere-pop {
+      animation: sphereElastic 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes sphereElastic {
+      0% { transform: scale(0.86); }
+      50% { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+
+    .checkin-sphere.completed {
+      background: var(--surface-2);
+      border-color: var(--sage-border);
+      color: var(--sage-bright);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6), inset 0 0 16px rgba(76, 154, 89, 0.14);
+      animation: none;
+    }
+
+    .sphere-wave {
+      position: absolute;
+      inset: -2px;
+      border-radius: 50%;
+      border: 2px solid var(--sage-bright);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .sphere-wave-2 {
+      position: absolute;
+      inset: -2px;
+      border-radius: 50%;
+      border: 1.5px solid var(--sage);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .checkin-sphere.burst .sphere-wave {
+      animation: waveOut 0.68s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .checkin-sphere.burst .sphere-wave-2 {
+      animation: waveOut 0.88s cubic-bezier(0.16, 1, 0.3, 1) 0.1s forwards;
+    }
+
+    @keyframes waveOut {
+      0% { transform: scale(1); opacity: 0.85; }
+      100% { transform: scale(1.85); opacity: 0; }
+    }
+
+    /* Morphing SVG Icons */
+    .sphere-svg {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      transition: opacity 0.24s ease, transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .svg-plus {
+      opacity: 1;
+      transform: rotate(0deg) scale(1);
+    }
+
+    .checkin-sphere.completed .svg-plus {
+      opacity: 0;
+      transform: rotate(90deg) scale(0.45);
+    }
+
+    .svg-check {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+
+    .svg-check path {
+      stroke-dasharray: 28;
+      stroke-dashoffset: 28;
+      transition: stroke-dashoffset 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.08s;
+    }
+
+    .checkin-sphere.completed .svg-check {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .checkin-sphere.completed .svg-check path {
+      stroke-dashoffset: 0;
+    }
+
+    /* Micro-sparks */
+    .spark-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 45;
+    }
+
+    .spark-dot {
+      position: absolute;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--sage-bright);
+      animation: sparkOut 0.68s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes sparkOut {
+      0% { opacity: 1; transform: translate(0, 0) scale(1); }
+      100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.15); }
+    }
+
+    /* =========================================
+       TAB 2: ОРГАНИЗМ (CLEAN SPOTLIGHT LAYOUT)
+       ========================================= */
+    .organism-layout {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 26px;
+      padding: 8px 0 14px;
+    }
+
+    .timeline-rail-wrap {
+      padding: 0 4px;
+    }
+
+    .timeline-rail {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .timeline-track-bg {
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      top: 17px;
+      height: 2px;
+      background: var(--surface-3);
+      z-index: 0;
+    }
+
+    .timeline-track-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--sage);
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .rail-node-btn {
+      position: relative;
+      z-index: 1;
+      background: transparent;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      padding: 0;
+      min-width: 44px;
+    }
+
+    .rail-dot {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--surface-1);
+      border: 1.5px solid var(--surface-3);
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.22s ease;
+    }
+
+    .rail-node-btn.passed .rail-dot {
+      background: var(--sage-soft);
+      border-color: var(--sage-border);
+      color: var(--sage-bright);
+    }
+
+    .rail-node-btn.current .rail-dot {
+      background: var(--surface-2);
+      border-color: var(--sage);
+      color: var(--text-primary);
+      box-shadow: 0 0 0 4px rgba(76, 154, 89, 0.14);
+    }
+
+    .rail-node-btn.selected .rail-dot {
+      background: var(--sage);
+      border-color: var(--sage-bright);
+      color: #051107;
+      transform: scale(1.1);
+      box-shadow: 0 4px 16px rgba(76, 154, 89, 0.38);
+    }
+
+    .rail-node-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      transition: color 0.2s ease;
+    }
+
+    .rail-node-btn.passed .rail-node-label,
+    .rail-node-btn.current .rail-node-label {
+      color: var(--text-secondary);
+    }
+
+    .rail-node-btn.selected .rail-node-label {
+      color: var(--text-primary);
+    }
+
+    .stage-spotlight-card {
+      position: relative;
+      background:
+        radial-gradient(circle at 85% 0%, rgba(76, 154, 89, 0.16) 0%, transparent 58%),
+        var(--surface-1);
+      border: 1px solid var(--border-subtle);
+      border-radius: 28px;
+      padding: 24px 22px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.72);
+      transition: border-color 0.25s ease;
+      touch-action: pan-y;
+    }
+
+    .stage-spotlight-card.is-current-stage {
+      border-color: var(--sage-border);
+    }
+
+    .spotlight-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .spotlight-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .spotlight-status-pill.active {
+      background: var(--sage-soft);
+      color: #9CE4A7;
+    }
+
+    .spotlight-status-pill.done {
+      background: var(--sage-soft);
+      color: var(--sage-bright);
+    }
+
+    .live-pulse-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--sage-bright);
+      box-shadow: 0 0 8px var(--sage-bright);
+    }
+
+    .spotlight-window {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .spotlight-body {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .spotlight-title {
+      font-size: 21px;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+    }
+
+    .spotlight-mechanism {
+      font-size: 14px;
+      line-height: 1.55;
+      color: #C3CBC7;
+    }
+
+    .spotlight-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .spotlight-marker {
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: var(--text-secondary);
+    }
+
+    .spotlight-nav-arrows {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .spotlight-arrow-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--border-subtle);
+      background: var(--surface-2);
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.14s ease, opacity 0.2s ease;
+    }
+
+    .spotlight-arrow-btn:disabled {
+      opacity: 0.28;
+      cursor: default;
+    }
+
+    .spotlight-arrow-btn:active:not(:disabled) {
+      transform: scale(0.9);
+    }
+
+    /* =========================================
+       TAB 3: ИСТОРИЯ (CALENDAR & STATS)
+       ========================================= */
+    .history-layout {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding-top: 8px;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .metric-box {
+      background: var(--surface-1);
+      border: 1px solid var(--border-subtle);
+      border-radius: 22px;
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .metric-num {
+      font-size: 21px;
+      font-weight: 600;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .metric-name {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .calendar-card {
+      background: var(--surface-1);
+      border: 1px solid var(--border-subtle);
+      border-radius: 24px;
+      padding: 16px;
+    }
+
+    .cal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .cal-title {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text-primary);
+      text-transform: capitalize;
+    }
+
+    .cal-arrows {
+      display: flex;
+      gap: 6px;
+    }
+
+    .cal-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: none;
+      background: var(--surface-2);
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .cal-btn:active {
+      transform: scale(0.92);
+    }
+
+    .cal-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+
+    .cal-cell {
+      aspect-ratio: 1;
+      border-radius: 50%;
+      border: 1.5px solid transparent;
+      background: var(--surface-2);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.2s ease;
+    }
+
+    .cal-cell:active:not(.empty):not(.future) {
+      transform: scale(0.9);
+    }
+
+    .cal-cell.empty {
+      background: transparent;
+      cursor: default;
+    }
+
+    .cal-cell.future {
+      background: rgba(24, 27, 25, 0.35);
+      color: var(--text-muted);
+      cursor: default;
+    }
+
+    .cal-cell.clean {
+      background: var(--sage);
+      color: #051107;
+      font-weight: 600;
+    }
+
+    .cal-cell.relapse {
+      background: var(--terracotta-soft);
+      border-color: var(--terracotta-border);
+      color: var(--terracotta);
+    }
+
+    .cal-cell.today {
+      border-color: rgba(242, 244, 243, 0.55);
+    }
+
+    /* =========================================
+       BOTTOM FLOATING CAPSULE DOCK (3 ICON TABS)
+       ========================================= */
+    .bottom-nav-wrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: calc(14px + env(safe-area-inset-bottom));
+      z-index: 30;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+      padding: 0 18px;
+    }
+
+    .bottom-nav {
+      pointer-events: auto;
+      background: var(--surface-1);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.92);
+    }
+
+    .nav-pill-btn {
+      width: 56px;
+      height: 46px;
+      padding: 0;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease, transform 0.14s ease;
+    }
+
+    .nav-pill-btn.active {
+      background: var(--surface-3);
+      color: var(--text-primary);
+    }
+
+    .nav-pill-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* =========================================
+       BOTTOM SHEETS
+       ========================================= */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.84);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .sheet-backdrop.open {
+      display: flex;
+      animation: fadeOverlay 0.18s ease;
+    }
+
+    @keyframes fadeOverlay {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .bottom-sheet {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface-1);
+      border: 1px solid var(--border-subtle);
+      border-radius: 28px;
+      padding: 14px 20px calc(20px + env(safe-area-inset-bottom));
+      animation: sheetSlideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      max-height: 88dvh;
+      overflow-y: auto;
+    }
+
+    @keyframes sheetSlideUp {
+      from { transform: translateY(28px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .sheet-handle {
+      width: 36px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--surface-3);
+      margin: 0 auto 16px;
+    }
+
+    .sheet-title {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      margin-bottom: 14px;
+    }
+
+    .sheet-field {
+      margin-bottom: 14px;
+    }
+
+    .sheet-label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .sheet-input {
+      width: 100%;
+      height: 48px;
+      border-radius: 16px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-oled);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 14.5px;
+      padding: 0 14px;
+      outline: none;
+    }
+
+    .sheet-input:focus {
+      border-color: var(--sage-border);
+    }
+
+    .segment-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .seg-btn {
+      height: 44px;
+      border-radius: 14px;
+      border: 1.5px solid transparent;
+      background: var(--surface-2);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .seg-btn.sel-clean {
+      background: var(--sage-soft);
+      border-color: var(--sage-border);
+      color: #84CE90;
+    }
+
+    .seg-btn.sel-relapse {
+      background: var(--terracotta-soft);
+      border-color: var(--terracotta-border);
+      color: var(--terracotta);
+    }
+
+    .seg-btn.sel-none {
+      background: var(--surface-3);
+      border-color: rgba(255, 255, 255, 0.15);
+      color: var(--text-primary);
+    }
+
+    .sheet-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sheet-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-pill {
+      width: 100%;
+      height: 48px;
+      border-radius: 999px;
+      border: none;
+      background: var(--sage);
+      color: #051107;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.14s ease, opacity 0.2s ease;
+    }
+
+    .btn-pill:active {
+      transform: scale(0.98);
+    }
+
+    .btn-pill.secondary {
+      background: var(--surface-2);
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .btn-pill.danger-soft {
+      background: var(--terracotta-soft);
+      border: 1px solid var(--terracotta-border);
+      color: var(--terracotta);
+      font-weight: 500;
+    }
+
+    .btn-pill.danger-solid {
+      background: var(--terracotta);
+      color: #1A0707;
+      font-weight: 600;
+    }
+
+    .menu-divider {
+      height: 1px;
+      background: var(--border-subtle);
+      margin: 14px 0;
+    }
+
+    .backup-status-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+    }
+
+    .backup-status-line.overdue {
+      color: var(--amber);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: calc(14px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-80px);
+      z-index: 90;
+      background: var(--surface-2);
+      border: 1px solid var(--sage-border);
+      color: var(--text-primary);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.85);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      white-space: nowrap;
+      max-width: 90vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.visible {
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="oled-glow" id="oledGlow"></div>
+  <div class="spark-layer" id="sparkLayer"></div>
+  <div class="toast" id="toastBanner"></div>
+
+  <div class="app-shell">
+    <!-- Minimal Top Header -->
+    <header class="top-bar">
+      <div class="brand-label">
+        <span class="brand-dot"></span>
+        <span>Без сладкого</span>
+      </div>
+      <button type="button" class="menu-btn" id="openMenuBtn" aria-label="Меню">
+        <span class="backup-dot" id="backupAlertDot"></span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <circle cx="12" cy="5" r="1.75"/>
+          <circle cx="12" cy="12" r="1.75"/>
+          <circle cx="12" cy="19" r="1.75"/>
+        </svg>
+      </button>
+    </header>
+
+    <!-- =====================================
+         TAB 1: ТРЕКЕР
+         ===================================== -->
+    <main class="view-section active" id="viewTracker">
+      <div class="tracker-layout">
+        <!-- Upper Streak Hero -->
+        <section class="hero-zone" aria-label="Текущий стрик">
+          <div class="since-pill" id="heroSinceTag">с 12 дек.</div>
+          <div class="hero-streak-num" id="heroStreakNum">0</div>
+          <div class="hero-streak-word" id="heroStreakWord">дней без сладкого</div>
+        </section>
+
+        <!-- Lower Thumb-Zone Cluster -->
+        <section class="bottom-controls">
+          <!-- Current Week Strip (Mon - Sun) -->
+          <div class="week-strip-card" id="weekStripGrid" aria-label="Текущая неделя"></div>
+
+          <!-- Next Milestone Card -->
+          <div class="milestone-card" id="nextMilestoneCard" role="button" tabindex="0" aria-label="Следующая веха">
+            <div class="milestone-top">
+              <span class="milestone-title" id="milestoneTitleText">3 дня · Пик тяги позади</span>
+              <span class="milestone-rem" id="milestoneRemText">ещё 3 дн.</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="milestoneProgressFill" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <!-- Airy Check-in Sphere -->
+          <div class="sphere-wrapper">
+            <button type="button" class="checkin-sphere" id="checkinSphereBtn" aria-label="Отметить день без сладкого">
+              <span class="sphere-wave"></span>
+              <span class="sphere-wave-2"></span>
+              <svg class="sphere-svg svg-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+              <svg class="sphere-svg svg-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 13l4 4L19 7"></path>
+              </svg>
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- =====================================
+         TAB 2: ОРГАНИЗМ (CLEAN SPOTLIGHT LAYOUT)
+         ===================================== -->
+    <section class="view-section" id="viewOrganism">
+      <div class="organism-layout">
+        <!-- Minimalist Horizontal 6-Step Rail -->
+        <div class="timeline-rail-wrap">
+          <div class="timeline-rail" id="organismRail">
+            <div class="timeline-track-bg">
+              <div class="timeline-track-fill" id="organismTrackFill"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Single Focused Stage Card -->
+        <article class="stage-spotlight-card is-current-stage" id="stageSpotlightCard">
+          <div class="spotlight-meta-row">
+            <span class="spotlight-status-pill active" id="spotlightStatusPill">
+              <span class="live-pulse-dot" id="spotlightPulseDot"></span>
+              <span id="spotlightStatusText">Сейчас · День 0</span>
+            </span>
+            <span class="spotlight-window" id="spotlightWindowText">День 1–2</span>
+          </div>
+
+          <div class="spotlight-body">
+            <h2 class="spotlight-title" id="spotlightTitle">Стабилизация глюкозы и инсулина</h2>
+            <p class="spotlight-mechanism" id="spotlightMechanism">Без быстрых сахаров поджелудочная железа прекращает пиковые выбросы инсулина. Уровень глюкозы в плазме выравнивается без резких провалов.</p>
+          </div>
+
+          <div class="spotlight-footer">
+            <span class="spotlight-marker" id="spotlightMarker">Уходит реактивная вялость через 1–2 часа после еды</span>
+            <div class="spotlight-nav-arrows">
+              <button type="button" class="spotlight-arrow-btn" id="prevStageBtn" aria-label="Предыдущий этап">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+              </button>
+              <button type="button" class="spotlight-arrow-btn" id="nextStageBtn" aria-label="Следующий этап">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- =====================================
+         TAB 3: ИСТОРИЯ (CALENDAR & STATS)
+         ===================================== -->
+    <section class="view-section" id="viewHistory">
+      <div class="history-layout">
+        <div class="metrics-grid">
+          <div class="metric-box">
+            <span class="metric-num" id="statCurrent">0</span>
+            <span class="metric-name">Серия</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-num" id="statBest">0</span>
+            <span class="metric-name">Рекорд</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-num" id="statTotal">0</span>
+            <span class="metric-name">Всего</span>
+          </div>
+        </div>
+
+        <div class="calendar-card">
+          <div class="cal-head">
+            <span class="cal-title" id="calMonthTitle">Декабрь 2026</span>
+            <div class="cal-arrows">
+              <button type="button" class="cal-btn" id="calPrevBtn" aria-label="Предыдущий месяц">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+              </button>
+              <button type="button" class="cal-btn" id="calNextBtn" aria-label="Следующий месяц">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="cal-weekdays">
+            <span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span>
+          </div>
+          <div class="cal-grid" id="calDaysGrid"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Bottom Floating Capsule Navigation Bar (3 ICON-ONLY Buttons) -->
+  <nav class="bottom-nav-wrap" aria-label="Навигация">
+    <div class="bottom-nav">
+      <!-- 1. Tracker (circle-check) -->
+      <button type="button" class="nav-pill-btn active" data-tab="tracker" aria-label="Трекер">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="m9 12 2 2 4-4"></path>
+        </svg>
+      </button>
+
+      <!-- 2. Organism (pulse/waveform) -->
+      <button type="button" class="nav-pill-btn" data-tab="organism" aria-label="Организм">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+        </svg>
+      </button>
+
+      <!-- 3. History (calendar) -->
+      <button type="button" class="nav-pill-btn" data-tab="history" aria-label="История">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="18" rx="3"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+      </button>
+    </div>
+  </nav>
+
+  <!-- =====================================
+       MENU BOTTOM SHEET (⋮)
+       ===================================== -->
+  <div class="sheet-backdrop" id="menuSheet">
+    <div class="bottom-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">Управление</div>
+
+      <!-- Relapse action -->
+      <div class="sheet-stack">
+        <button type="button" class="btn-pill danger-soft" id="relapseTodayBtn">Зафиксировать срыв сегодня</button>
+      </div>
+
+      <div class="menu-divider"></div>
+
+      <!-- Start Date Field -->
+      <div class="sheet-field">
+        <label class="sheet-label" for="startDateInput">Дата старта</label>
+        <div class="sheet-row-2">
+          <input type="date" class="sheet-input" id="startDateInput">
+          <button type="button" class="btn-pill secondary" id="saveStartDateBtn">Применить</button>
+        </div>
+      </div>
+
+      <div class="menu-divider"></div>
+
+      <!-- Backup Section -->
+      <div class="backup-status-line" id="backupStatusLine">
+        <span>Резервная копия</span>
+        <span id="backupStatusValue">не создавалась</span>
+      </div>
+
+      <div class="sheet-row-2">
+        <button type="button" class="btn-pill" id="exportBackupBtn">Экспорт бэкапа (JSON)</button>
+        <button type="button" class="btn-pill secondary" id="importBackupBtn">Импорт бэкапа (JSON)</button>
+      </div>
+      <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;">
+
+      <div class="sheet-stack" style="margin-top: 12px;">
+        <button type="button" class="btn-pill secondary" id="closeMenuBtn">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================
+       DAY EDITOR BOTTOM SHEET
+       ===================================== -->
+  <div class="sheet-backdrop" id="daySheet">
+    <div class="bottom-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title" id="daySheetTitle">12 декабря</div>
+
+      <div class="sheet-field">
+        <div class="segment-3" id="daySegmentRow">
+          <button type="button" class="seg-btn" data-status="clean">Без сладкого</button>
+          <button type="button" class="seg-btn" data-status="relapse">Срыв</button>
+          <button type="button" class="seg-btn" data-status="none">Снять отметку</button>
+        </div>
+      </div>
+
+      <div class="sheet-row-2" style="margin-top: 16px;">
+        <button type="button" class="btn-pill secondary" id="closeDaySheetBtn">Отмена</button>
+        <button type="button" class="btn-pill" id="saveDaySheetBtn">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================
+      // 1. INLINE DATA-URI PWA MANIFEST (GITHUB PAGES STANDALONE)
+      // =========================================================
+      (function injectInlineManifest() {
+        try {
+          const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+            <rect width="512" height="512" rx="124" fill="#000000"/>
+            <circle cx="256" cy="256" r="184" fill="#111312" stroke="#4C9A59" stroke-width="14"/>
+            <path d="M188 260l46 46 94-98" fill="none" stroke="#4C9A59" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>`;
+          const iconUri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+
+          const manifestObj = {
+            name: 'Без сладкого',
+            short_name: 'Без сладкого',
+            start_url: './',
+            scope: './',
+            display: 'standalone',
+            orientation: 'portrait',
+            background_color: '#000000',
+            theme_color: '#000000',
+            icons: [
+              { src: iconUri, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+              { src: iconUri, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+            ]
+          };
+
+          const manifestUri = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
+          const link = document.createElement('link');
+          link.rel = 'manifest';
+          link.href = manifestUri;
+          document.head.appendChild(link);
+        } catch (e) {
+          // Safe fallback if blocked
+        }
+      })();
+
+      // =========================================================
+      // 2. DATA MODEL & STORAGE ('no_sugar_tracker_v3')
+      // =========================================================
+      const STORAGE_KEY = 'no_sugar_tracker_v3';
+      const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000;
+
+      const MILESTONES = [
+        { days: 3, title: '3 дня · Пик тяги позади' },
+        { days: 4, title: '4 дня · Спад острой тяги' },
+        { days: 7, title: '7 дней · Стабильный сон и энергия' },
+        { days: 14, title: '14 дней · Обновление вкусовых почек' },
+        { days: 30, title: '30 дней · Разгрузка печени и D2-рецепторы' },
+        { days: 60, title: '60 дней · Автоматизация привычки' },
+        { days: 90, title: '90 дней · Замедление гликации коллагена' }
+      ];
+
+      const SCIENTIFIC_STAGES = [
+        {
+          id: 'stage-0-2',
+          shortLabel: '2д',
+          windowLabel: 'День 1–2',
+          startDay: 0,
+          targetDay: 2,
+          title: 'Стабилизация глюкозы и инсулина',
+          mechanism: 'Без быстрых сахаров поджелудочная железа прекращает пиковые выбросы инсулина. Уровень глюкозы в плазме выравнивается без резких провалов.',
+          marker: 'Уходит реактивная вялость через 1–2 часа после еды.'
+        },
+        {
+          id: 'stage-3-4',
+          shortLabel: '4д',
+          windowLabel: 'День 3–4',
+          startDay: 2,
+          targetDay: 4,
+          title: 'Спад острой углеводной тяги',
+          mechanism: 'Пик дискомфорта от отмены сахарозы проходит к концу 3–4 суток по мере выравнивания сигналов грелина и нейропептида Y.',
+          marker: 'Навязчивые мысли о десерте после еды становятся короче.'
+        },
+        {
+          id: 'stage-7',
+          shortLabel: '7д',
+          windowLabel: 'День 7',
+          startDay: 4,
+          targetDay: 7,
+          title: 'Ровная энергия и глубокий сон',
+          mechanism: 'Отсутствие вечерних скачков глюкозы снижает ночные колебания кортизола и адреналина, углубляя фазу медленного сна.',
+          marker: 'Исчезает послеобеденная сонливость, легче утренний подъём.'
+        },
+        {
+          id: 'stage-14',
+          shortLabel: '14д',
+          windowLabel: 'День 14',
+          startDay: 7,
+          targetDay: 14,
+          title: 'Обновление вкусовых почек',
+          mechanism: 'Клетки вкусовых сосочков языка полностью обновляются за 10–14 дней. Новые рецепторы восстанавливают естественную чувствительность к сладкому.',
+          marker: 'Фрукты, ягоды и обычная еда ощущаются заметно слаще.'
+        },
+        {
+          id: 'stage-30',
+          shortLabel: '30д',
+          windowLabel: 'День 30',
+          startDay: 14,
+          targetDay: 30,
+          title: 'Рецепторы D2 и разгрузка печени',
+          mechanism: 'Плотность дофаминовых рецепторов D2 возвращается к базовой норме, а синтез жиров в печени из избытка фруктозы заметно снижается.',
+          marker: 'Спокойное равнодушие к сладкому и меньше утренней отёчности.'
+        },
+        {
+          id: 'stage-60-90',
+          shortLabel: '90д',
+          windowLabel: 'День 60–90',
+          startDay: 30,
+          targetDay: 90,
+          title: 'Замедление гликации коллагена',
+          mechanism: 'Низкий фон свободных сахаров сокращает образование конечных продуктов гликации (AGEs), которые повреждают коллаген и стенки сосудов.',
+          marker: 'Отказ от сахара закрепляется как естественный режим без усилий.'
+        }
+      ];
+
+      function toDateKey(dateObj) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const d = String(dateObj.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function parseDateKey(key) {
+        const [y, m, d] = key.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      }
+
+      function getTodayStart() {
+        const now = new Date();
+        return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      }
+
+      function createInitialState() {
+        return {
+          startDate: toDateKey(getTodayStart()),
+          days: {},
+          lastBackupAt: null
+        };
+      }
+
+      let state = loadState();
+      let calendarCursor = getTodayStart();
+      let editingDateKey = null;
+      let editingStatus = 'none';
+      let relapseConfirmArmed = false;
+      let selectedStageIdx = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createInitialState();
+          const parsed = JSON.parse(raw);
+          return Object.assign(createInitialState(), parsed);
+        } catch (e) {
+          return createInitialState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Ignore storage quota errors
+        }
+      }
+
+      // =========================================================
+      // 3. HELPERS & STREAK ENGINE (STRICT MANUAL CHECK-IN)
+      // =========================================================
+      function pluralDays(n) {
+        const abs = Math.abs(Math.floor(n)) % 100;
+        const n1 = abs % 10;
+        if (abs > 10 && abs < 20) return 'дней';
+        if (n1 > 1 && n1 < 5) return 'дня';
+        if (n1 === 1) return 'день';
+        return 'дней';
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toastBanner');
+        el.textContent = msg;
+        el.classList.add('visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('visible'), 2500);
+      }
+
+      function emitMicroSparks(originEl) {
+        const layer = document.getElementById('sparkLayer');
+        const rect = originEl.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const count = 10;
+
+        for (let i = 0; i < count; i++) {
+          const spark = document.createElement('span');
+          spark.className = 'spark-dot';
+          const angle = (Math.PI * 2 * i) / count;
+          const dist = 46 + Math.random() * 24;
+          spark.style.left = `${cx}px`;
+          spark.style.top = `${cy}px`;
+          spark.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+          spark.style.setProperty('--dy', `${Math.sin(angle) * dist}px`);
+          layer.appendChild(spark);
+          setTimeout(() => spark.remove(), 700);
+        }
+      }
+
+      function calculateMetrics() {
+        const today = getTodayStart();
+        const todayKey = toDateKey(today);
+        const todayRec = state.days[todayKey];
+
+        // Current streak: consecutive clean days backwards from today (or yesterday if today is not yet marked)
+        let currentStreak = 0;
+        if (!todayRec || todayRec.status !== 'relapse') {
+          const cursor = new Date(today);
+          if (!todayRec || todayRec.status !== 'clean') {
+            cursor.setDate(cursor.getDate() - 1);
+          }
+          while (true) {
+            const k = toDateKey(cursor);
+            const rec = state.days[k];
+            if (rec && rec.status === 'clean') {
+              currentStreak += 1;
+              cursor.setDate(cursor.getDate() - 1);
+            } else {
+              break;
+            }
+          }
+        }
+
+        // Best streak & total clean days across all recorded clean entries
+        const cleanKeys = Object.keys(state.days)
+          .filter(k => state.days[k] && state.days[k].status === 'clean')
+          .sort();
+
+        let bestStreak = 0;
+        let run = 0;
+        let prevDate = null;
+
+        cleanKeys.forEach(k => {
+          const dt = parseDateKey(k);
+          if (prevDate && Math.round((dt - prevDate) / 86400000) === 1) {
+            run += 1;
+          } else {
+            run = 1;
+          }
+          if (run > bestStreak) bestStreak = run;
+          prevDate = dt;
+        });
+
+        bestStreak = Math.max(bestStreak, currentStreak);
+        const totalClean = cleanKeys.length;
+
+        // Effective streak start date
+        let streakStartDate = state.startDate ? parseDateKey(state.startDate) : today;
+        if (currentStreak > 0) {
+          const anchor = new Date(today);
+          if (!todayRec || todayRec.status !== 'clean') {
+            anchor.setDate(anchor.getDate() - 1);
+          }
+          anchor.setDate(anchor.getDate() - (currentStreak - 1));
+          streakStartDate = anchor;
+        }
+
+        return {
+          currentStreak,
+          bestStreak,
+          totalClean,
+          streakStartDate,
+          isTodayClean: Boolean(todayRec && todayRec.status === 'clean')
+        };
+      }
+
+      function checkBackupReminder(metrics) {
+        const dot = document.getElementById('backupAlertDot');
+        const statusLine = document.getElementById('backupStatusLine');
+        const statusVal = document.getElementById('backupStatusValue');
+
+        const now = Date.now();
+        const neverBackedUpWithProgress = !state.lastBackupAt && metrics.totalClean >= 3;
+        const staleBackup = state.lastBackupAt && (now - state.lastBackupAt > FOURTEEN_DAYS_MS);
+        const needsBackup = Boolean(neverBackedUpWithProgress || staleBackup);
+
+        dot.classList.toggle('visible', needsBackup);
+        statusLine.classList.toggle('overdue', needsBackup);
+
+        if (!state.lastBackupAt) {
+          statusVal.textContent = 'ещё не создавалась';
+        } else {
+          const dt = new Date(state.lastBackupAt);
+          statusVal.textContent = dt.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+        }
+      }
+
+      // =========================================================
+      // 4. RENDER VIEWS
+      // =========================================================
+      function renderTrackerView(metrics, animateAction) {
+        const sinceStr = metrics.streakStartDate.toLocaleDateString('ru-RU', {
+          day: 'numeric',
+          month: 'short'
+        });
+        document.getElementById('heroSinceTag').textContent = `с ${sinceStr}`;
+
+        const numEl = document.getElementById('heroStreakNum');
+        numEl.textContent = String(metrics.currentStreak);
+        if (animateAction) {
+          numEl.classList.remove('streak-bump');
+          void numEl.offsetWidth;
+          numEl.classList.add('streak-bump');
+        }
+
+        document.getElementById('heroStreakWord').textContent =
+          `${pluralDays(metrics.currentStreak)} без сладкого`;
+
+        // Week Strip (Mon - Sun)
+        const weekGrid = document.getElementById('weekStripGrid');
+        weekGrid.innerHTML = '';
+
+        const today = getTodayStart();
+        const todayKey = toDateKey(today);
+        const mondayOffset = (today.getDay() + 6) % 7;
+        const monday = new Date(today);
+        monday.setDate(today.getDate() - mondayOffset);
+
+        const dayNames = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(monday);
+          d.setDate(monday.getDate() + i);
+          const key = toDateKey(d);
+          const isToday = key === todayKey;
+          const isFuture = d > today;
+          const rec = state.days[key];
+
+          const col = document.createElement('div');
+          col.className = 'week-col';
+
+          const lbl = document.createElement('span');
+          lbl.className = 'week-lbl' + (isToday ? ' today' : '');
+          lbl.textContent = dayNames[i];
+
+          const circle = document.createElement('div');
+          circle.className = 'week-circle';
+          if (isToday) circle.classList.add('today-ring');
+          if (isFuture) circle.classList.add('future');
+
+          if (rec && rec.status === 'clean') {
+            circle.classList.add('clean');
+            if (isToday && animateAction) {
+              circle.classList.add('dot-pop');
+            }
+            circle.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+          } else if (rec && rec.status === 'relapse') {
+            circle.classList.add('relapse');
+            circle.textContent = String(d.getDate());
+          } else {
+            circle.textContent = String(d.getDate());
+          }
+
+          col.appendChild(lbl);
+          col.appendChild(circle);
+          weekGrid.appendChild(col);
+        }
+
+        // Next Milestone Card
+        const streak = metrics.currentStreak;
+        let nextM = MILESTONES[MILESTONES.length - 1];
+        let prevTarget = 0;
+
+        for (let i = 0; i < MILESTONES.length; i++) {
+          if (streak < MILESTONES[i].days) {
+            nextM = MILESTONES[i];
+            prevTarget = i > 0 ? MILESTONES[i - 1].days : 0;
+            break;
+          }
+        }
+
+        const span = Math.max(1, nextM.days - prevTarget);
+        const pct = Math.min(100, Math.max(0, Math.round(((streak - prevTarget) / span) * 100)));
+        const rem = Math.max(0, nextM.days - streak);
+
+        document.getElementById('milestoneTitleText').textContent = nextM.title;
+        document.getElementById('milestoneRemText').textContent =
+          rem === 0 ? 'достигнуто' : `ещё ${rem} ${pluralDays(rem)}`;
+
+        const fillEl = document.getElementById('milestoneProgressFill');
+        fillEl.style.width = `${pct}%`;
+        if (animateAction) {
+          fillEl.classList.remove('shimmer');
+          void fillEl.offsetWidth;
+          fillEl.classList.add('shimmer');
+        }
+
+        // Primary CTA Sphere State
+        const sphere = document.getElementById('checkinSphereBtn');
+        sphere.classList.toggle('completed', metrics.isTodayClean);
+      }
+
+      function getActiveStageIndex(streak) {
+        let activeIdx = 0;
+        for (let i = 0; i < SCIENTIFIC_STAGES.length; i++) {
+          if (streak >= SCIENTIFIC_STAGES[i].startDay) {
+            activeIdx = i;
+          }
+        }
+        return activeIdx;
+      }
+
+      function renderOrganismView(metrics) {
+        const streak = metrics.currentStreak;
+        const activeIdx = getActiveStageIndex(streak);
+
+        if (selectedStageIdx === null || selectedStageIdx < 0 || selectedStageIdx >= SCIENTIFIC_STAGES.length) {
+          selectedStageIdx = activeIdx;
+        }
+
+        const railEl = document.getElementById('organismRail');
+        railEl.querySelectorAll('.rail-node-btn').forEach(node => node.remove());
+
+        const fillEl = document.getElementById('organismTrackFill');
+        const fillPct = (activeIdx / (SCIENTIFIC_STAGES.length - 1)) * 100;
+        fillEl.style.width = `${fillPct}%`;
+
+        SCIENTIFIC_STAGES.forEach((stage, idx) => {
+          const isPassed = streak >= stage.targetDay;
+          const isCurrent = !isPassed && idx === activeIdx;
+          const isSelected = idx === selectedStageIdx;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'rail-node-btn';
+          if (isPassed) btn.classList.add('passed');
+          if (isCurrent) btn.classList.add('current');
+          if (isSelected) btn.classList.add('selected');
+          btn.setAttribute('aria-label', `${stage.windowLabel}: ${stage.title}`);
+
+          const dot = document.createElement('span');
+          dot.className = 'rail-dot';
+          if (isPassed && !isSelected) {
+            dot.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+          } else {
+            dot.textContent = String(idx + 1);
+          }
+
+          const lbl = document.createElement('span');
+          lbl.className = 'rail-node-label';
+          lbl.textContent = stage.shortLabel;
+
+          btn.appendChild(dot);
+          btn.appendChild(lbl);
+
+          btn.addEventListener('click', () => {
+            selectedStageIdx = idx;
+            renderOrganismView(calculateMetrics());
+          });
+
+          railEl.appendChild(btn);
+        });
+
+        // Update Spotlight Card
+        const stage = SCIENTIFIC_STAGES[selectedStageIdx];
+        const isPassed = streak >= stage.targetDay;
+        const isCurrent = !isPassed && selectedStageIdx === activeIdx;
+
+        const cardEl = document.getElementById('stageSpotlightCard');
+        cardEl.classList.toggle('is-current-stage', isCurrent);
+
+        const pillEl = document.getElementById('spotlightStatusPill');
+        const pulseDot = document.getElementById('spotlightPulseDot');
+        const statusText = document.getElementById('spotlightStatusText');
+
+        pillEl.className = 'spotlight-status-pill';
+        if (isCurrent) {
+          pillEl.classList.add('active');
+          pulseDot.style.display = 'inline-block';
+          statusText.textContent = `Сейчас · День ${streak}`;
+        } else if (isPassed) {
+          pillEl.classList.add('done');
+          pulseDot.style.display = 'none';
+          statusText.textContent = 'Этап пройден ✓';
+        } else {
+          pulseDot.style.display = 'none';
+          const remDays = Math.max(1, stage.startDay - streak);
+          statusText.textContent = `Откроется через ${remDays} дн.`;
+        }
+
+        document.getElementById('spotlightWindowText').textContent = `${stage.windowLabel} · ${selectedStageIdx + 1}/${SCIENTIFIC_STAGES.length}`;
+        document.getElementById('spotlightTitle').textContent = stage.title;
+        document.getElementById('spotlightMechanism').textContent = stage.mechanism;
+        document.getElementById('spotlightMarker').textContent = stage.marker;
+
+        document.getElementById('prevStageBtn').disabled = selectedStageIdx === 0;
+        document.getElementById('nextStageBtn').disabled = selectedStageIdx === SCIENTIFIC_STAGES.length - 1;
+      }
+
+      const MONTHS_RU = [
+        'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+        'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
+      ];
+
+      function renderHistoryView(metrics) {
+        document.getElementById('statCurrent').textContent = String(metrics.currentStreak);
+        document.getElementById('statBest').textContent = String(metrics.bestStreak);
+        document.getElementById('statTotal').textContent = String(metrics.totalClean);
+
+        const year = calendarCursor.getFullYear();
+        const month = calendarCursor.getMonth();
+        document.getElementById('calMonthTitle').textContent = `${MONTHS_RU[month]} ${year}`;
+
+        const grid = document.getElementById('calDaysGrid');
+        grid.innerHTML = '';
+
+        const firstDay = new Date(year, month, 1);
+        const startOffset = (firstDay.getDay() + 6) % 7;
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+        const today = getTodayStart();
+        const todayKey = toDateKey(today);
+
+        for (let i = 0; i < startOffset; i++) {
+          const empty = document.createElement('div');
+          empty.className = 'cal-cell empty';
+          grid.appendChild(empty);
+        }
+
+        for (let day = 1; day <= daysInMonth; day++) {
+          const cellDate = new Date(year, month, day);
+          const key = toDateKey(cellDate);
+          const isFuture = cellDate > today;
+          const rec = state.days[key];
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'cal-cell';
+          btn.textContent = String(day);
+
+          if (isFuture) {
+            btn.classList.add('future');
+            btn.disabled = true;
+          } else {
+            if (rec && rec.status === 'clean') btn.classList.add('clean');
+            if (rec && rec.status === 'relapse') btn.classList.add('relapse');
+            if (key === todayKey) btn.classList.add('today');
+
+            btn.addEventListener('click', () => openDaySheet(key, cellDate));
+          }
+
+          grid.appendChild(btn);
+        }
+      }
+
+      function renderAll(animateAction = false) {
+        const metrics = calculateMetrics();
+        renderTrackerView(metrics, animateAction);
+        renderOrganismView(metrics);
+        renderHistoryView(metrics);
+        checkBackupReminder(metrics);
+      }
+
+      // =========================================================
+      // 5. NAVIGATION & INTERACTIONS
+      // =========================================================
+      function openSheet(id) {
+        document.getElementById(id).classList.add('open');
+      }
+
+      function closeSheet(id) {
+        document.getElementById(id).classList.remove('open');
+      }
+
+      document.querySelectorAll('.sheet-backdrop').forEach(el => {
+        el.addEventListener('click', e => {
+          if (e.target === el) el.classList.remove('open');
+        });
+      });
+
+      function switchTab(tabName) {
+        document.querySelectorAll('.nav-pill-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.tab === tabName);
+        });
+
+        const viewMap = {
+          tracker: 'viewTracker',
+          organism: 'viewOrganism',
+          history: 'viewHistory'
+        };
+
+        document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
+        document.getElementById(viewMap[tabName] || 'viewTracker').classList.add('active');
+
+        document.getElementById('oledGlow').classList.toggle('muted', tabName !== 'tracker');
+
+        if (tabName === 'organism') {
+          const metrics = calculateMetrics();
+          selectedStageIdx = getActiveStageIndex(metrics.currentStreak);
+          renderOrganismView(metrics);
+        }
+      }
+
+      document.querySelectorAll('.nav-pill-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('nextMilestoneCard').addEventListener('click', () => {
+        switchTab('organism');
+      });
+
+      document.getElementById('prevStageBtn').addEventListener('click', () => {
+        if (selectedStageIdx > 0) {
+          selectedStageIdx -= 1;
+          renderOrganismView(calculateMetrics());
+        }
+      });
+
+      document.getElementById('nextStageBtn').addEventListener('click', () => {
+        if (selectedStageIdx < SCIENTIFIC_STAGES.length - 1) {
+          selectedStageIdx += 1;
+          renderOrganismView(calculateMetrics());
+        }
+      });
+
+      // Swipe gesture on Spotlight Card
+      (function bindSpotlightSwipe() {
+        const card = document.getElementById('stageSpotlightCard');
+        let touchStartX = 0;
+        card.addEventListener('touchstart', e => {
+          if (e.changedTouches && e.changedTouches[0]) {
+            touchStartX = e.changedTouches[0].clientX;
+          }
+        }, { passive: true });
+        card.addEventListener('touchend', e => {
+          if (!e.changedTouches || !e.changedTouches[0]) return;
+          const dx = e.changedTouches[0].clientX - touchStartX;
+          if (Math.abs(dx) < 42) return;
+          if (dx < 0 && selectedStageIdx < SCIENTIFIC_STAGES.length - 1) {
+            selectedStageIdx += 1;
+            renderOrganismView(calculateMetrics());
+          } else if (dx > 0 && selectedStageIdx > 0) {
+            selectedStageIdx -= 1;
+            renderOrganismView(calculateMetrics());
+          }
+        }, { passive: true });
+      })();
+
+      // Tactile Check-in Sphere
+      document.getElementById('checkinSphereBtn').addEventListener('click', function () {
+        const today = getTodayStart();
+        const todayKey = toDateKey(today);
+        const existing = state.days[todayKey];
+
+        if (!existing || existing.status !== 'clean') {
+          state.days[todayKey] = { status: 'clean' };
+          selectedStageIdx = null;
+          saveState();
+          renderAll(true);
+
+          this.classList.remove('burst', 'sphere-pop');
+          void this.offsetWidth;
+          this.classList.add('burst', 'sphere-pop');
+          emitMicroSparks(this);
+
+          if (navigator.vibrate) {
+            navigator.vibrate([20, 35, 30]);
+          }
+          showToast('День без сладкого засчитан');
+        } else {
+          openDaySheet(todayKey, today);
+        }
+      });
+
+      // Day Editor Sheet
+      function openDaySheet(key, dateObj) {
+        editingDateKey = key;
+        const rec = state.days[key];
+        editingStatus = rec ? rec.status : 'none';
+
+        document.getElementById('daySheetTitle').textContent = dateObj.toLocaleDateString('ru-RU', {
+          day: 'numeric',
+          month: 'long'
+        });
+        syncDaySegmentUI();
+        openSheet('daySheet');
+      }
+
+      function syncDaySegmentUI() {
+        document.querySelectorAll('#daySegmentRow .seg-btn').forEach(btn => {
+          btn.classList.remove('sel-clean', 'sel-relapse', 'sel-none');
+          if (btn.dataset.status === editingStatus) {
+            btn.classList.add(`sel-${editingStatus}`);
+          }
+        });
+      }
+
+      document.querySelectorAll('#daySegmentRow .seg-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          editingStatus = btn.dataset.status;
+          syncDaySegmentUI();
+        });
+      });
+
+      document.getElementById('closeDaySheetBtn').addEventListener('click', () => closeSheet('daySheet'));
+
+      document.getElementById('saveDaySheetBtn').addEventListener('click', () => {
+        if (!editingDateKey) return;
+
+        if (editingStatus === 'none') {
+          delete state.days[editingDateKey];
+        } else {
+          state.days[editingDateKey] = { status: editingStatus };
+        }
+
+        selectedStageIdx = null;
+        saveState();
+        renderAll();
+        closeSheet('daySheet');
+        showToast('Сохранено');
+      });
+
+      // Calendar Navigation
+      document.getElementById('calPrevBtn').addEventListener('click', () => {
+        calendarCursor = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth() - 1, 1);
+        renderHistoryView(calculateMetrics());
+      });
+
+      document.getElementById('calNextBtn').addEventListener('click', () => {
+        calendarCursor = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth() + 1, 1);
+        renderHistoryView(calculateMetrics());
+      });
+
+      // =========================================================
+      // 6. MENU SHEET (RELAPSE, START DATE, JSON BACKUP)
+      // =========================================================
+      document.getElementById('openMenuBtn').addEventListener('click', () => {
+        relapseConfirmArmed = false;
+        const relapseBtn = document.getElementById('relapseTodayBtn');
+        relapseBtn.textContent = 'Зафиксировать срыв сегодня';
+        relapseBtn.className = 'btn-pill danger-soft';
+
+        document.getElementById('startDateInput').value = state.startDate || toDateKey(getTodayStart());
+        checkBackupReminder(calculateMetrics());
+        openSheet('menuSheet');
+      });
+
+      document.getElementById('closeMenuBtn').addEventListener('click', () => closeSheet('menuSheet'));
+
+      // Relapse Today
+      document.getElementById('relapseTodayBtn').addEventListener('click', function () {
+        if (!relapseConfirmArmed) {
+          relapseConfirmArmed = true;
+          this.textContent = 'Подтвердить срыв сегодня';
+          this.className = 'btn-pill danger-solid';
+          return;
+        }
+        const todayKey = toDateKey(getTodayStart());
+        state.days[todayKey] = { status: 'relapse' };
+        selectedStageIdx = null;
+        saveState();
+        renderAll();
+        closeSheet('menuSheet');
+        showToast('Срыв зафиксирован. Завтра новый день');
+      });
+
+      // Update startDate (backfills clean days from startDate up to yesterday only when user clicks Apply)
+      document.getElementById('saveStartDateBtn').addEventListener('click', () => {
+        const val = document.getElementById('startDateInput').value;
+        if (!val) return;
+        const picked = parseDateKey(val);
+        const today = getTodayStart();
+        if (picked > today) {
+          showToast('Дата старта не может быть в будущем');
+          return;
+        }
+
+        state.startDate = val;
+        const cursor = new Date(picked);
+        while (cursor < today) {
+          const k = toDateKey(cursor);
+          if (!state.days[k]) {
+            state.days[k] = { status: 'clean' };
+          }
+          cursor.setDate(cursor.getDate() + 1);
+        }
+
+        selectedStageIdx = null;
+        saveState();
+        renderAll();
+        closeSheet('menuSheet');
+        showToast('Дата старта обновлена');
+      });
+
+      // Export Backup (JSON)
+      document.getElementById('exportBackupBtn').addEventListener('click', () => {
+        try {
+          state.lastBackupAt = Date.now();
+          saveState();
+
+          const payload = {
+            app: 'no-sugar-tracker',
+            version: 3,
+            exportedAt: new Date().toISOString(),
+            data: state
+          };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `no-sugar-backup-${toDateKey(getTodayStart())}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+
+          checkBackupReminder(calculateMetrics());
+          showToast('Резервная копия сохранена');
+        } catch (e) {
+          showToast('Ошибка экспорта');
+        }
+      });
+
+      // Import Backup (JSON)
+      document.getElementById('importBackupBtn').addEventListener('click', () => {
+        document.getElementById('importFileInput').click();
+      });
+
+      document.getElementById('importFileInput').addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            const incoming = parsed && parsed.data ? parsed.data : parsed;
+            if (incoming && typeof incoming.days === 'object') {
+              state = Object.assign(createInitialState(), incoming);
+              selectedStageIdx = null;
+              saveState();
+              renderAll();
+              closeSheet('menuSheet');
+              showToast('Бэкап восстановлен');
+            } else {
+              showToast('Неверный формат файла');
+            }
+          } catch (err) {
+            showToast('Не удалось прочитать JSON');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // =========================================================
+      // 7. INITIALIZE
+      // =========================================================
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
